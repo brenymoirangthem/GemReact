@@ -29,7 +29,7 @@
 /* MAIN CONTENT */
 .main-container {
     width: 100%;
-    max-width: 900px;
+    max-width: none;
     margin: 0 auto;
     flex: 1;
     min-height: 0;
@@ -93,7 +93,7 @@
 /* SEARCH AREA */
 .main-bottom {
     width: 100%;
-    max-width: 900px;
+    max-width: none;
     margin: 0 auto 20px;
     padding: 0 20px;
     box-sizing: border-box;
@@ -129,6 +129,33 @@
     width: 24px;
     cursor: pointer;
     flex-shrink: 0;
+}
+
+.search-box button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    color: inherit;
+    background: none;
+    border: none;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.search-box button:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+}
+
+.search-box button.listening {
+    border-radius: 50%;
+    background: #dce8f8;
+}
+
+.search-box button span {
+    font-size: 20px;
+    line-height: 1;
 }
 
 .search-box div {

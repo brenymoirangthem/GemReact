@@ -1,4 +1,4 @@
-import React, { useContext } from "react";
+import React, { useContext, useEffect, useRef, useState } from "react";
 import "./Main.css";
 import { assets } from "../../assets/assets";
 import { Context } from "../../Context/Context";
@@ -13,37 +13,195 @@ const Main = () => {
         input,
         setInput,
         currentMessages,
+        selectedDocument,
+        pdfUploading,
+        uploadPDF,
+        askPDF,
+        clearSelectedDocument,
+        selectedImage,
+        imageUploading,
+        uploadImage,
+        askImage,
+        clearSelectedImage,
+        transcribeAudio,
+        audioTranscribing,
     } = useContext(Context);
 
-    // Submit the message when Enter is pressed
+    // Reference to the hidden PDF input
+    const imageInputRef = useRef(null);
+    const fileInputRef = useRef(null);
+    const recorderRef = useRef(null);
+    const mountedRef = useRef(true);
+    const [isListening, setIsListening] = useState(false);
+
+    useEffect(() => {
+        mountedRef.current = true;
+        return () => {
+            mountedRef.current = false;
+            const recorder = recorderRef.current;
+            if (recorder?.state === "recording") {
+                recorder.stop();
+            }
+            recorder?.stream.getTracks().forEach((track) => track.stop());
+        };
+    }, []);
+
+    const handleVoiceInput = async () => {
+        if (recorderRef.current?.state === "recording") {
+            recorderRef.current.stop();
+            return;
+        }
+
+        if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+            alert("Audio recording is not supported by this browser.");
+            return;
+        }
+
+        let stream;
+        try {
+            stream = await navigator.mediaDevices.getUserMedia({
+                audio: true,
+            });
+            const supportedMimeType = [
+                "audio/webm;codecs=opus",
+                "audio/webm",
+                "audio/mp4",
+                "audio/ogg;codecs=opus",
+            ].find((mimeType) => MediaRecorder.isTypeSupported(mimeType));
+            const recorder = new MediaRecorder(
+                stream,
+                supportedMimeType ? { mimeType: supportedMimeType } : undefined
+            );
+            const chunks = [];
+
+            recorder.ondataavailable = (event) => {
+                if (event.data.size > 0) {
+                    chunks.push(event.data);
+                }
+            };
+
+            recorder.onstop = async () => {
+                stream.getTracks().forEach((track) => track.stop());
+                recorderRef.current = null;
+                if (!mountedRef.current) return;
+                setIsListening(false);
+
+                const audio = new Blob(chunks, {
+                    type: recorder.mimeType || "audio/webm",
+                });
+                if (!audio.size) {
+                    alert("No audio was recorded. Please try again.");
+                    return;
+                }
+
+                try {
+                    const transcript = (await transcribeAudio(audio)).trim();
+                    if (!transcript) {
+                        throw new Error("No speech was detected. Please try again.");
+                    }
+                    setInput((current) =>
+                        `${current}${current && !current.endsWith(" ") ? " " : ""}${transcript}`
+                    );
+                } catch (error) {
+                    console.error("Audio transcription failed:", error);
+                    alert(error.message || "Unable to transcribe audio.");
+                }
+            };
+
+            recorder.onerror = (event) => {
+                stream.getTracks().forEach((track) => track.stop());
+                recorderRef.current = null;
+                if (!mountedRef.current) return;
+                setIsListening(false);
+                console.error("Audio recording failed:", event.error);
+                alert("Audio recording failed. Please check microphone permissions and try again.");
+            };
+
+            recorderRef.current = recorder;
+            recorder.start();
+            setIsListening(true);
+        } catch (error) {
+            stream?.getTracks().forEach((track) => track.stop());
+            console.error("Microphone access failed:", error);
+            alert("Could not access your microphone. Please allow microphone access and try again.");
+        }
+    };
+
+    // Handle Enter key
     const handleKeyDown = (event) => {
         if (event.key === "Enter" && !event.shiftKey) {
             event.preventDefault();
 
-            if (input.trim() && !loading) {
-                onSent(input);
+            if (input.trim() && !loading && !pdfUploading && !imageUploading && !audioTranscribing && !isListening) {
+                if (selectedDocument) {
+    askPDF(input);
+} else if (selectedImage) {
+    askImage(input);
+} else {
+    onSent(input);
+}
             }
         }
     };
 
+    // Handle PDF selection
+    const handlePDFUpload = (event) => {
+        const file = event.target.files?.[0];
+
+        if (file) {
+            uploadPDF(file);
+        }
+
+        event.target.value = "";
+    };
+
+    // Handle image selection
+const handleImageUpload = (event) => {
+    const file = event.target.files?.[0];
+
+    if (file) {
+        uploadImage(file);
+    }
+
+    event.target.value = "";
+};
+
+    // Handle send button
+    const handleSend = () => {
+        if (!input.trim() || loading || pdfUploading || imageUploading || audioTranscribing || isListening) return;
+        if (selectedDocument) {
+    askPDF(input);
+} else if (selectedImage) {
+    askImage(input);
+} else {
+    onSent(input);
+}
+    };
+
     return (
         <div className="main">
+
+            {/* Navigation */}
             <div className="nav">
                 <p>Gemini</p>
                 <img src={assets.gemini_icon} alt="Gemini" />
             </div>
 
             <div className="main-container">
-                {!showResult ? (
+                            {!showResult ? (
                     <>
+                        {/* Welcome section */}
                         <div className="greet">
                             <p>
                                 <span>Hello, Breny.</span>
                             </p>
+
                             <p>How can I help you today?</p>
                         </div>
 
+                        {/* Suggestion cards */}
                         <div className="cards">
+
                             <div
                                 className="card"
                                 onClick={() =>
@@ -56,6 +214,7 @@ const Main = () => {
                                     Suggest beautiful places to see on an
                                     upcoming road trip
                                 </p>
+
                                 <img src={assets.compass_icon} alt="" />
                             </div>
 
@@ -71,6 +230,7 @@ const Main = () => {
                                     Briefly summarize the concept: urban
                                     planning
                                 </p>
+
                                 <img src={assets.bulb_icon} alt="" />
                             </div>
 
@@ -86,6 +246,7 @@ const Main = () => {
                                     Brainstorming team bonding activities
                                     for our work
                                 </p>
+
                                 <img src={assets.message_icon} alt="" />
                             </div>
 
@@ -101,20 +262,27 @@ const Main = () => {
                                     Improve the readability of the following
                                     code
                                 </p>
+
                                 <img src={assets.code_icon} alt="" />
                             </div>
+
                         </div>
                     </>
                 ) : (
+
+                    /* Chat results */
                     <div className="result">
-                        {/* Display every saved message in the conversation */}
+
+                        {/* Previously saved messages */}
                         {currentMessages.map((chat) => (
                             <React.Fragment key={chat._id}>
+
                                 <div className="result-title">
                                     <img
                                         src={assets.message_icon}
                                         alt="User"
                                     />
+
                                     <p>{chat.userMessage}</p>
                                 </div>
 
@@ -139,10 +307,11 @@ const Main = () => {
                                         }}
                                     />
                                 </div>
+
                             </React.Fragment>
                         ))}
 
-                        {/* Display the latest response while generating */}
+                        {/* Current question and loading response */}
                         {loading && (
                             <>
                                 <div className="result-title">
@@ -150,6 +319,7 @@ const Main = () => {
                                         src={assets.message_icon}
                                         alt="User"
                                     />
+
                                     <p>{recentPrompt}</p>
                                 </div>
 
@@ -159,25 +329,35 @@ const Main = () => {
                                         alt="Gemini"
                                     />
 
-                                    <div className="loader">
-                                        <hr />
-                                        <hr />
-                                        <hr />
-                                    </div>
+                                    {resultData ? (
+                                        <p
+                                            dangerouslySetInnerHTML={{
+                                                __html: resultData,
+                                            }}
+                                        />
+                                    ) : (
+                                        <div className="loader">
+                                            <hr />
+                                            <hr />
+                                            <hr />
+                                        </div>
+                                    )}
                                 </div>
                             </>
                         )}
 
-                        {/* Display the latest response after generation */}
+                        {/* Latest completed response */}
                         {!loading &&
-                            currentMessages.length === 0 &&
-                            resultData && (
+                            resultData &&
+                            (currentMessages.length === 0 ||
+                                selectedDocument) && (
                                 <>
                                     <div className="result-title">
                                         <img
                                             src={assets.message_icon}
                                             alt="User"
                                         />
+
                                         <p>{recentPrompt}</p>
                                     </div>
 
@@ -195,51 +375,170 @@ const Main = () => {
                                     </div>
                                 </>
                             )}
+
                     </div>
                 )}
+
             </div>
-
+                        {/* Bottom input section */}
             <div className="main-bottom">
-                <div className="search-box">
-                    <input
-    onChange={(e) => setInput(e.target.value)}
-    onKeyDown={(event) => {
-        if (event.key === "Enter" && !event.shiftKey) {
-            event.preventDefault();
 
-            if (input.trim() && !loading) {
-                onSent(input);
-            }
-        }
-    }}
-    value={input}
-    type="text"
-    placeholder="Enter a prompt here"
-    disabled={loading}
-/>
+                {/* Selected PDF information */}
+                {selectedDocument && (
+    <div className="selected-document">
+        <span>
+            📄 {selectedDocument.name}
+            {" "}· {selectedDocument.pages} pages
+        </span>
+
+        <button
+            type="button"
+            onClick={clearSelectedDocument}
+            disabled={loading || pdfUploading || imageUploading || audioTranscribing || isListening}
+            title="Remove PDF"
+        >
+            ✕
+        </button>
+    </div>
+)}
+{/* Selected image preview */}
+{selectedImage && (
+    <div className="selected-document">
+        <div>
+            <img
+                src={selectedImage.previewUrl}
+                alt="Selected upload"
+                style={{
+                    width: "60px",
+                    height: "60px",
+                    objectFit: "cover",
+                    borderRadius: "8px",
+                    verticalAlign: "middle",
+                    marginRight: "10px"
+                }}
+            />
+
+            <span>{selectedImage.name}</span>
+        </div>
+
+        <button
+            type="button"
+            onClick={clearSelectedImage}
+            disabled={loading || imageUploading || audioTranscribing || isListening}
+            title="Remove image"
+        >
+            ✕
+        </button>
+    </div>
+)}
+                {/* PDF upload status */}
+                {pdfUploading && (
+                    <p className="upload-status">
+                        Processing PDF... Please wait.
+                    </p>
+                )}
+                {(isListening || audioTranscribing) && (
+                    <p className="upload-status" role="status">
+                        {isListening
+                            ? "Listening... Click the microphone when you are done."
+                            : "Transcribing audio..."}
+                    </p>
+                )}
+
+                <div className="search-box">
+
+                    {/* Message input */}
+                    <input
+                        type="text"
+                        placeholder={
+    selectedDocument
+        ? "Ask a question about your PDF..."
+        : selectedImage
+        ? "Ask a question about your image..."
+        : "Enter a prompt here"
+}
+                        value={input}
+                        onChange={(event) =>
+                            setInput(event.target.value)
+                        }
+                        onKeyDown={handleKeyDown}
+                        disabled={loading || pdfUploading || imageUploading || audioTranscribing || isListening}
+                    />
 
                     <div>
-                        <img src={assets.gallery_icon} alt="Gallery" />
-                        <img src={assets.mic_icon} alt="Microphone" />
 
+                        {/* Hidden PDF input */}
+                        <input
+                            type="file"
+                            accept=".pdf,application/pdf"
+                            ref={fileInputRef}
+                            onChange={handlePDFUpload}
+                            style={{ display: "none" }}
+                        />
+                        <input
+    type="file"
+    accept="image/jpeg,image/png,image/webp"
+    ref={imageInputRef}
+    onChange={handleImageUpload}
+    style={{ display: "none" }}
+/>
+                        {/* PDF upload button */}
+                        <button
+                            type="button"
+                            onClick={() => fileInputRef.current?.click()}
+                            disabled={loading || pdfUploading || imageUploading || audioTranscribing || isListening}
+                            title="Upload PDF"
+                            aria-label="Upload PDF"
+                        >
+                            <img src={assets.gallery_icon} alt="" />
+                        </button>
+
+                        {/* Image upload button */}
+                        <button
+                            type="button"
+                            onClick={() => imageInputRef.current?.click()}
+                            disabled={loading || pdfUploading || imageUploading || audioTranscribing || isListening}
+                            title="Upload image"
+                            aria-label="Upload image"
+                        >
+                            <span aria-hidden="true">🖼️</span>
+                        </button>
+                        {/* Microphone */}
+                        <button
+                            type="button"
+                            onClick={handleVoiceInput}
+                            disabled={loading || pdfUploading || imageUploading || audioTranscribing}
+                            title={isListening ? "Finish voice input" : "Start voice input"}
+                            aria-label={isListening ? "Finish voice input" : "Start voice input"}
+                            aria-pressed={isListening}
+                            className={isListening ? "listening" : ""}
+                        >
+                            <img src={assets.mic_icon} alt="" />
+                        </button>
+
+                        {/* Send button */}
                         {input.trim() && (
-                            <img
-                                onClick={() => {
-                                    if (!loading) {
-                                        onSent(input);
-                                    }
-                                }}
-                                src={assets.send_icon}
-                                alt="Send"
-                            />
+                            <button
+                                type="button"
+                                onClick={handleSend}
+                                disabled={loading || pdfUploading || imageUploading || audioTranscribing || isListening}
+                                title="Send message"
+                                aria-label="Send message"
+                            >
+                                <img src={assets.send_icon} alt="" />
+                            </button>
                         )}
+
                     </div>
                 </div>
 
                 <p className="bottom-info">
-                    Gemini may incorporate information from the internet
+                    Gemini may incorporate information from the internet.
+                    Always verify important information.
                 </p>
+
             </div>
+
         </div>
     );
 };

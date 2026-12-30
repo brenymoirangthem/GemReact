@@ -1,84 +1,81 @@
-# GemReact – LLM-Powered Multimodal AI Assistant
+# GemReact — AI Chat Assistant
 
-GemReact is a full-stack AI-powered chat application built using React.js, Node.js, Express.js, MongoDB and Google Gemini API. It allows users to interact with an AI assistant, upload images, ask questions about PDF documents and maintain conversation history.
+GemReact is a full-stack AI chat application built using React, Node.js, Express, MongoDB, and Google Gemini API.
 
-The application also implements Retrieval-Augmented Generation (RAG), allowing users to ask questions based on information extracted from their uploaded documents.
+It provides AI-powered conversations, streaming responses, conversation history, tool execution, PDF question answering using Retrieval-Augmented Generation (RAG), and multimodal image input.
+
+**Development mode:** GemReact supports a mock AI mode for testing without consuming Gemini API quota. Mock mode simulates responses but does not perform actual AI reasoning or image understanding.
 
 ## Features
 
-- **AI-Powered Chat:** Generate intelligent responses using Google Gemini API.
-- **Real-Time Streaming:** Display AI responses progressively instead of waiting for the entire response.
-- **Conversation History:** Store and retrieve previous conversations using MongoDB.
-- **LLM Integration:** Use Google Gemini as the language model for conversational responses.
-- **PDF Question Answering:** Upload PDF documents and ask questions about their contents.
-- **RAG Pipeline:** Extract, chunk, embed and retrieve relevant document information to provide context-aware answers.
-- **Semantic Search:** Generate document embeddings using Hugging Face Transformers and retrieve relevant chunks using MongoDB Atlas Vector Search.
-- **Image Understanding:** Upload images and ask questions about their contents using Gemini's multimodal capabilities.
-- **AI Tools:** Includes calculator and date/time utilities.
-- **Mock AI Mode:** Supports development and testing without consuming Gemini API quota.
-
-## Retrieval-Augmented Generation (RAG)
-
-GemReact uses a RAG pipeline to answer questions based on uploaded PDF documents.
-
-The process works as follows:
-
-1. The user uploads a PDF document.
-2. The backend extracts text from the PDF.
-3. The extracted text is divided into smaller overlapping chunks.
-4. Hugging Face Transformers generates vector embeddings using `Xenova/all-MiniLM-L6-v2`.
-5. The document chunks and their embeddings are stored in MongoDB.
-6. When the user asks a question, the system generates an embedding for the query.
-7. MongoDB Atlas Vector Search retrieves relevant document chunks.
-8. The retrieved information is added to the prompt sent to Gemini.
-9. Gemini generates a response using the retrieved document context.
+* **AI Chat:** Gemini-powered conversational assistant.
+* **Streaming Responses:** Displays AI responses progressively.
+* **Conversation Memory:** Stores conversation history in MongoDB and includes recent messages as context.
+* **AI Tools:** Calculator and date/time tools.
+* **PDF Upload:** Extracts text from uploaded PDF documents.
+* **RAG Pipeline:** Splits documents into chunks and generates vector embeddings.
+* **Semantic Search:** Retrieves relevant document chunks using MongoDB Atlas Vector Search.
+* **PDF Question Answering:** Answers questions using retrieved document context.
+* **Image Upload:** Supports JPG, PNG, and WEBP image uploads.
+* **Multimodal AI:** Sends image data and user questions to Gemini.
+* **Security:** File validation, upload limits, rate limiting, and CORS configuration.
 
 ## Tech Stack
 
-| Technology | Purpose |
-|---|---|
-| React.js | Frontend development |
-| Vite | Development server and build tool |
-| JavaScript | Application logic |
-| Node.js | Backend runtime |
-| Express.js | REST API and backend services |
-| Google Gemini API | LLM-powered response generation |
-| MongoDB | Conversation and document storage |
-| Mongoose | MongoDB object modelling |
-| Hugging Face Transformers | Text embedding generation |
-| all-MiniLM-L6-v2 | Document and query embeddings |
-| MongoDB Atlas Vector Search | Semantic document retrieval |
-| Multer | File upload handling |
-| PDF Parse | PDF text extraction |
+### Frontend
+
+* React.js
+* Vite
+* JavaScript
+* CSS
+
+### Backend
+
+* Node.js
+* Express.js
+* MongoDB
+* Mongoose
+* Google Gemini API
+* Hugging Face Transformers
+* Multer
+* PDF Parse
+
+### AI and RAG
+
+* Google Gemini
+* `Xenova/all-MiniLM-L6-v2`
+* 384-dimensional embeddings
+* MongoDB Atlas Vector Search
+* Cosine similarity
 
 ## System Architecture
 
-### 1. AI Chat Flow
+### Standard Chat Flow
 
-1. The user enters a message in the React interface.
-2. The frontend sends the request to the Express backend.
+1. User sends a message through the React frontend.
+2. Express receives the request.
 3. Previous conversation messages are retrieved from MongoDB.
-4. The backend prepares the conversation context.
-5. Google Gemini generates the response.
-6. The response is sent back to the frontend, including through the streaming endpoint when requested.
+4. The conversation context is constructed.
+5. Gemini generates the response.
+6. The response is returned to the frontend using streaming or a normal API response.
 
-### 2. PDF and RAG Flow
+### RAG Pipeline
 
-1. PDF upload through the frontend.
-2. Backend file validation and text extraction.
-3. Text chunking with overlap.
-4. Embedding generation.
-5. Storage of chunks and embeddings in MongoDB.
-6. Semantic retrieval through MongoDB Atlas Vector Search.
-7. Retrieved context is passed to Gemini.
-8. Gemini generates a document-based answer.
+1. User uploads a PDF.
+2. Backend validates the uploaded file.
+3. PDF text is extracted using PDF Parse.
+4. Extracted text is divided into smaller overlapping chunks.
+5. Embeddings are generated using Hugging Face Transformers.
+6. Text chunks and embeddings are stored in MongoDB.
+7. MongoDB Atlas Vector Search retrieves relevant chunks when the user asks a question.
+8. Retrieved context is passed to Gemini to generate a grounded answer.
 
-### 3. Image Processing Flow
+### Multimodal Image Processing
 
-1. The user uploads an image.
-2. The backend validates the uploaded file.
+1. User uploads an image.
+2. Backend validates the file type, size, and image signature.
 3. Image data is converted into Base64.
-4. The image and user's question are sent to Gemini.
+4. The image and user question are sent together to Gemini.
 5. Gemini generates a response based on the image.
 
 ## Project Structure
@@ -86,62 +83,56 @@ The process works as follows:
 ```text
 GemReact/
 │
-├── src/
-│   ├── Components/
-│   │   ├── Main/
-│   │   └── Sidebar/
-│   ├── Context/
-│   │   └── Context.jsx
-│   ├── Config/
-│   ├── assets/
-│   ├── App.jsx
-│   └── main.jsx
-│
 ├── server/
 │   ├── config/
 │   │   ├── db.js
 │   │   └── gemini.js
+│   │
 │   ├── models/
 │   │   ├── chat.js
 │   │   ├── Conversation.js
 │   │   └── DocumentChunk.js
+│   │
 │   ├── tools/
 │   │   ├── calculator.js
 │   │   ├── datetime.js
 │   │   └── index.js
+│   │
 │   ├── utils/
 │   │   ├── embedding.js
 │   │   ├── pdfExtractor.js
 │   │   ├── pdfStore.js
 │   │   ├── retriever.js
-│   │   ├── textChunker.js
-│   │   └── cosineSimilarity.js
+│   │   └── textChunker.js
+│   │
+│   ├── uploads/
 │   ├── server.js
 │   └── package.json
 │
+├── src/
+│   ├── Components/
+│   ├── Context/
+│   └── ...
+│
+├── .env
 ├── package.json
-├── vite.config.js
 └── README.md
 ```
 
-## Getting Started
+## Installation and Setup
 
 ### Prerequisites
 
-- Node.js and npm
-- MongoDB Atlas account
-- Google Gemini API key
+* Node.js
+* npm
+* MongoDB Atlas account
+* Gemini API key (for real AI responses)
 
 ### 1. Clone the repository
 
 ```bash
 git clone https://github.com/brenymoirangthem/GemReact.git
 cd GemReact
-```
-
-If using the LLM-upgrade branch:
-
-```bash
 git checkout llm-upgrade
 ```
 
@@ -151,7 +142,7 @@ git checkout llm-upgrade
 npm install
 ```
 
-Create a `.env` file in the project root:
+Create a `.env` file in the root directory:
 
 ```env
 VITE_API_BASE_URL=http://localhost:5000
@@ -164,34 +155,65 @@ cd server
 npm install
 ```
 
-Create a `.env` file inside the server directory:
+Create `server/.env`:
 
 ```env
 PORT=5000
 MONGODB_URI=your_mongodb_connection_string
+MOCK_AI=false
 GEMINI_API_KEY=your_gemini_api_key
 GEMINI_MODEL=gemini-2.5-flash
-MOCK_AI=true
 ```
 
-Use `MOCK_AI=false` when you want to test actual Gemini responses with a valid API key.
+**Environment variables:**
 
-Never upload your API keys or database credentials to GitHub.
+| Variable       | Description                      |
+| -------------- | -------------------------------- |
+| PORT           | Backend server port              |
+| MONGODB_URI    | MongoDB connection string        |
+| MOCK_AI        | Enables or disables mock AI mode |
+| GEMINI_API_KEY | Gemini API key                   |
+| GEMINI_MODEL   | Gemini model name                |
+
+Never commit `.env` files or expose API keys and database credentials.
 
 ### 4. Configure MongoDB Atlas Vector Search
 
 Create a Vector Search index named `vector_index` on the `documentchunks` collection.
 
-The embedding field uses 384 dimensions and cosine similarity.
+Use the following index definition:
 
-The vector index is required for PDF semantic retrieval.
+```json
+{
+  "fields": [
+    {
+      "type": "vector",
+      "path": "embedding",
+      "numDimensions": 384,
+      "similarity": "cosine"
+    },
+    {
+      "type": "filter",
+      "path": "documentId"
+    }
+  ]
+}
+```
+
+Wait until the index status becomes `READY`.
 
 ### 5. Start the backend
 
-From the server directory:
+From the `server` directory:
 
 ```bash
 npm run dev
+```
+
+Backend:
+
+```text
+http://localhost:5000
 ```
 
 ### 6. Start the frontend
@@ -202,47 +224,92 @@ Open another terminal in the project root:
 npm run dev
 ```
 
-Open the local URL displayed by Vite in your browser.
+Open the local Vite URL displayed in the terminal, usually:
+
+```text
+http://localhost:5173
+```
 
 ## API Endpoints
 
-| Method | Endpoint | Description |
-|---|---|---|
-| GET | `/api/conversations` | Fetch conversations |
-| POST | `/api/conversations` | Create a conversation |
-| GET | `/api/conversations/:id/messages` | Retrieve messages |
-| DELETE | `/api/conversations/:id` | Delete a conversation |
-| POST | `/api/chat` | Standard AI chat |
-| POST | `/api/chat/stream` | Streaming AI chat |
-| POST | `/api/chat/pdf` | Ask questions about PDFs |
-| POST | `/api/chat/image` | Ask questions about images |
-| POST | `/api/upload/pdf` | Upload and process PDF documents |
-| DELETE | `/api/documents/:documentId` | Delete document chunks |
-| POST | `/api/tools/execute` | Execute supported tools |
+| Endpoint                          | Method | Description                 |
+| --------------------------------- | ------ | --------------------------- |
+| `/api/conversations`              | GET    | Fetch conversations         |
+| `/api/conversations`              | POST   | Create conversation         |
+| `/api/conversations/:id/messages` | GET    | Fetch conversation messages |
+| `/api/conversations/:id`          | DELETE | Delete conversation         |
+| `/api/chat`                       | POST   | Standard AI chat            |
+| `/api/chat/stream`                | POST   | Streaming AI chat           |
+| `/api/chat/pdf`                   | POST   | Ask questions about PDFs    |
+| `/api/chat/image`                 | POST   | Ask questions about images  |
+| `/api/upload/pdf`                 | POST   | Upload and process PDFs     |
+| `/api/documents/:documentId`      | DELETE | Delete PDF document chunks  |
+| `/api/tools/execute`              | POST   | Execute supported tools     |
+
+Refer to `server/server.js` for exact request and response formats.
+
+## Security and File Upload Limits
+
+* Maximum PDF size: 5 MB.
+* Maximum image size: 5 MB.
+* Supported image formats: JPG, PNG, WEBP.
+* PDF signature validation.
+* Image signature validation.
+* API rate limiting.
+* CORS origin restrictions.
+* Environment variables excluded from Git.
 
 ## Current Limitations
 
-- Actual Gemini responses require a valid API key and available API quota.
-- Mock AI mode simulates responses and does not perform actual LLM reasoning.
-- PDF semantic retrieval requires a properly configured MongoDB Atlas Vector Search index.
-- Scanned PDFs without extractable text are not supported by the current extraction pipeline.
-- Tool detection is implemented through application-side logic rather than Gemini native function calling.
+* Real Gemini responses require a valid API key and available API quota.
+* Mock mode does not perform actual AI reasoning or image understanding.
+* PDF retrieval requires MongoDB Atlas Vector Search.
+* Scanned PDFs without extractable text are not supported by the current extraction pipeline.
+* Tool selection currently uses application-side detection rather than Gemini native function calling.
+
+## Deployment
+
+The application uses separate frontend and backend deployments.
+
+### Backend Deployment
+
+Recommended configuration:
+
+* Root directory: `server`
+* Build/install command: `npm install`
+* Start command: `npm start`
+
+Configure the required environment variables in the hosting provider.
+
+Update the backend CORS allowlist with the deployed frontend domain.
+
+### Frontend Deployment
+
+Recommended configuration:
+
+* Build command: `npm run build`
+* Output directory: `dist`
+
+Set:
+
+```env
+VITE_API_BASE_URL=your_deployed_backend_url
+```
+
+Redeploy the frontend after changing environment variables.
 
 ## Future Improvements
 
-- Improve RAG retrieval accuracy.
-- Add user authentication and personalized conversation management.
-- Integrate Gemini native function calling.
-- Support OCR for scanned PDF documents.
-- Add more AI-powered tools and capabilities.
-- Improve application performance and error handling.
+* Advanced RAG optimization.
+* Improved document retrieval.
+* Gemini native function calling.
+* Better conversation management.
+* Additional AI tools.
+* Improved multimodal capabilities.
 
 ## Author
 
 **Breny Moirangthem**
 
 GitHub: https://github.com/brenymoirangthem
-
----
-
-If you find this project useful, feel free to give it a star!
+a
